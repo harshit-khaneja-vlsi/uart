@@ -1,7 +1,6 @@
 # UART
 
-UART transmitter + receiver I made for practice. 8 data bits,
-even parity (can turn off by parameter), 1 stop bit.
+UART transmitter + receiver I made for practice. 8 data bits, even parity (can turn off by parameter), 1 stop bit.
 
 ## How I divided it
 
@@ -13,32 +12,21 @@ even parity (can turn off by parameter), 1 stop bit.
 | `rtl/baud_gen.v` | gives tick after every DIV cycles |
 
 ```
- tx_start, tx_data --> uart_tx --tx--> (wire) --rx--> uart_rx --> rx_data
-                            ^                            ^
-                         baud_gen                     baud_gen
+tx_start, tx_data --> uart_tx --tx--> (wire) --rx--> uart_rx --> rx_data
 ```
 
-## Things I learnt
-
-- Receiver does not know exactly when sender started, so sampling
-  only once is risky. I sample 3 times near middle (ticks 7, 8, 9
-  out of 16) and take majority vote.
-- RX pin is async, so 2 flop synchroniser before using it.
-- Parity error and framing error (stop bit not 1) are separate
-  flags. Testbench sends wrong parity and wrong stop bit on purpose
-  to check these flags actually work.
-- Baud divider is just CLK_FREQ / BAUD. In TB I used smaller clock
-  so simulation finishes fast, baud rate logic remains same.
+Receiver side does 2-flop sync on rx line, finds start bit, then samples in the middle of each bit. I kept parity error as a separate flag, data still comes out even if parity is wrong.
 
 ## Run
 
-    make sim
+```
+make sim
+```
 
-## Result (from sim.log)
+Testbench: `tb/tb_uart.v` - loopback TX to RX, also checks parity error case and framing error case.
 
-| Metric | Value |
-|---|---|
-| Loopback bytes checked | 105 |
-| Total checks (with error cases) | 108, 0 errors |
-| Wrong parity / wrong stop detected | yes, both |
-| One frame time in TB | 97,289 ns (11.2 bit periods) |
+## Result
+
+- Loopback + error cases checked
+- Total checks: 108
+- Errors: 0
